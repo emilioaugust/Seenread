@@ -16,7 +16,8 @@ object PageMetadataFetcher {
         .followRedirects(true)
         .build()
 
-    suspend fun fetchMetadata(url: String): PageMetadata? =
+    suspend fun fetchMetadata(url: String, cachedFaviconUrl: String? = null,
+                              faviconCached: Boolean = false): PageMetadata? =
         withContext(Dispatchers.IO) {
             try {
                 val normalizedUrl = normalizeUrl(url)
@@ -37,47 +38,46 @@ object PageMetadataFetcher {
                         return@withContext null
                     }
 
-                    val html = response.body?.string()
-                        ?: return@withContext null
+                    val html = response.body?.source()?.let { source ->
+                        source.request(512_000)
+                        source.buffer.snapshot().utf8()
+                    } ?: return@withContext null
 
                     val finalUrl = response.request.url.toString()
 
                     val document = Jsoup.parse(html, finalUrl)
 
-                    val title = document.title()
-                        .trim()
-                        .takeIf { it.isNotBlank() }
+                    val title = document.title().trim().takeIf { it.isNotBlank() }
+                        ?: document.selectFirst("meta[property=og:title]")?.attr("content")?.trim()?.takeIf { it.isNotBlank() }
+                        ?: document.selectFirst("meta[name=twitter:title]")?.attr("content")?.trim()?.takeIf { it.isNotBlank() }
 
-                    val faviconFromHtml = document
-                        .select("link[rel][href]")
-                        .firstNotNullOfOrNull { element ->
+                    val faviconUrl = if (faviconCached) {
+                        cachedFaviconUrl
+                    } else {
+                        val faviconFromHtml = document
+                            .select("link[rel][href]")
+                            .firstNotNullOfOrNull { element ->
+                                val rel = element.attr("rel")
+                                    .lowercase()
+                                    .split(Regex("\\s+"))
 
-                            val rel = element
-                                .attr("rel")
-                                .lowercase()
-                                .split(Regex("\\s+"))
+                                val isIcon = rel.any {
+                                    it == "icon" ||
+                                            it == "shortcut" ||
+                                            it == "apple-touch-icon" ||
+                                            it == "apple-touch-icon-precomposed"
+                                }
 
-                            val isIcon = rel.any {
-                                it == "icon" ||
-                                        it == "shortcut" ||
-                                        it == "apple-touch-icon" ||
-                                        it == "apple-touch-icon-precomposed"
+                                if (isIcon) {
+                                    element.absUrl("href")
+                                        .takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                                } else {
+                                    null
+                                }
                             }
 
-                            if (isIcon) {
-                                element.absUrl("href")
-                                    .takeIf { it.isNotBlank() }
-                                    ?.takeIf {
-                                        it.startsWith("https://") ||
-                                                it.startsWith("http://")
-                                    }
-                            } else {
-                                null
-                            }
-                        }
-
-                    val faviconUrl = faviconFromHtml
-                        ?: getFaviconUrl(finalUrl)
+                        faviconFromHtml ?: getFaviconUrl(finalUrl)
+                    }
 
                     PageMetadata(
                         title = title,
@@ -105,6 +105,15 @@ object PageMetadataFetcher {
         return normalized.takeIf {
             it.toHttpUrlOrNull() != null
         }
+    }
+
+    fun getHost(url: String): String? {
+        val normalizedUrl = normalizeUrl(url) ?: return null
+
+        return normalizedUrl
+            .toHttpUrlOrNull()
+            ?.host
+            ?.removePrefix("www.")
     }
 
     private fun getFaviconUrl(rawUrl: String): String? {
