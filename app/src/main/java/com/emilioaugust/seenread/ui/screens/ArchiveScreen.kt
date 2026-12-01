@@ -1,9 +1,10 @@
 package com.emilioaugust.seenread.ui.screens
 
-import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,24 +46,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.emilioaugust.seenread.R
 import com.emilioaugust.seenread.data.entity.BookmarkEntity
 import com.emilioaugust.seenread.data.viewmodel.BookmarkViewModel
+import com.emilioaugust.seenread.data.viewmodel.SettingsViewModel
 import com.emilioaugust.seenread.ui.commons.MoreOnArchiveCard
+import com.emilioaugust.seenread.ui.theme.ThemeMode
 import com.emilioaugust.seenread.utils.formatArchivedTime
 import com.emilioaugust.seenread.utils.getClearDomain
 import com.emilioaugust.seenread.utils.getFaviconUrl
+import com.emilioaugust.seenread.utils.openExternalBrowser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ArchiveScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
+fun ArchiveScreen(navController: NavController,
+                  viewModel: BookmarkViewModel,
+                  settingsViewModel: SettingsViewModel,
+                  onBack: () -> Unit,
                   onNavigateToDetails: (String) -> Unit) {
     val context = LocalContext.current
     val archivedItems by viewModel.archivedItems.collectAsState()
+    val openInExternalBrowser by settingsViewModel.openInExternalBrowser.collectAsStateWithLifecycle()
+
+    val themeMode by settingsViewModel.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
 
     Scaffold(
         topBar = {
@@ -96,10 +107,16 @@ fun ArchiveScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.archive_empty),
+                        painter = painterResource(
+                            if(isSystemInDarkTheme() || themeMode == ThemeMode.DARK) {
+                                R.drawable.archive_empty_dark
+                            } else {
+                                R.drawable.archive_empty
+                            }
+                        ),
                         contentDescription = null,
                         modifier = Modifier.size(320.dp),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.Fit,
                     )
 
                     Text(
@@ -119,7 +136,7 @@ fun ArchiveScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(vertical = 16.dp, horizontal = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(
@@ -129,11 +146,21 @@ fun ArchiveScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                         ArchivedBookmarkCard(
                             bookmarkEntity = item,
                             onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    item.url.toUri()
-                                )
-                                context.startActivity(intent)
+                                val targetUrl = item.url
+
+                                if (targetUrl.isNullOrBlank()) {
+                                    Toast.makeText(context,
+                                        "Couldn't find URL",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+
+                                if (openInExternalBrowser) {
+                                    openExternalBrowser(context, targetUrl)
+                                } else {
+                                    navController.navigate("browser/${item.id}")
+                                }
+
                                 viewModel.markAsOpened(item.id)
                             },
                             onLongClick = { onNavigateToDetails(item.id) },
@@ -143,6 +170,10 @@ fun ArchiveScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                                     isArchived = !item.isArchived,
                                     updatedAt = System.currentTimeMillis()
                                 )
+                                Toast.makeText(context,
+                                    context.getString(R.string.removed_from_archives),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         )
                     }
@@ -196,7 +227,7 @@ fun ArchivedBookmarkCard(bookmarkEntity: BookmarkEntity, onClick: () -> Unit, on
                     ?: bookmarkEntity.url,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.width(250.dp)
             )
 
@@ -206,14 +237,14 @@ fun ArchivedBookmarkCard(bookmarkEntity: BookmarkEntity, onClick: () -> Unit, on
                 text = getClearDomain(bookmarkEntity.url) ?: bookmarkEntity.url,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
             )
 
             Spacer(Modifier.height(4.dp))
 
             Text(
                 text = formatArchivedTime(context, bookmarkEntity.archivedAt),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = Color.Gray
             )
         }
