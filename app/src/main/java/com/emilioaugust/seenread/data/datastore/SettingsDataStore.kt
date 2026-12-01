@@ -49,7 +49,7 @@ class SettingsDataStore(private val context: Context) {
 
     val autoFillCopiedUrlFlow: Flow<Boolean> =
         context.dataStore.data.map { preferences ->
-            preferences[AUTO_FILL_COPIED_URL] ?: true
+            preferences[AUTO_FILL_COPIED_URL] ?: false
         }
 
     suspend fun setFirstLaunchCompleted() {
