@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,11 +52,13 @@ import com.emilioaugust.seenread.data.viewmodel.BookmarkViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserScreen(
-    url: String,
+    bookmarkId: String,
     onBack: () -> Unit,
     viewModel: BookmarkViewModel
 ) {
-    val bookmark by viewModel.getBookmarkByUrl(url).collectAsState(initial = null)
+
+    val context = LocalContext.current
+    val bookmark by viewModel.getBookmarkById(bookmarkId).collectAsState(initial = null)
 
     if (bookmark == null) {
         Box(modifier = Modifier.fillMaxSize(),
@@ -72,7 +75,7 @@ fun BrowserScreen(
     }
 
     var pageTitle by remember {
-        mutableStateOf("Loading...")
+        mutableStateOf(context.getString(R.string.loading))
     }
 
     var progress by remember {
@@ -96,7 +99,8 @@ fun BrowserScreen(
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = url,
+                            text = currentBookmark.url,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -186,7 +190,7 @@ fun BrowserScreen(
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
 
-                        loadUrl(url)
+                        loadUrl(currentBookmark.url)
                         webView = this
                     }
                 },
