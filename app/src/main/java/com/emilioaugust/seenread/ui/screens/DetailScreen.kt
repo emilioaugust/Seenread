@@ -1,7 +1,10 @@
 package com.emilioaugust.seenread.ui.screens
 
-import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
@@ -53,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -75,7 +78,7 @@ fun DetailScreen(bookmarkId: String, viewModel: BookmarkViewModel,
                  navController: NavController,
                  onBack: () -> Unit) {
     val context = LocalContext.current
-
+    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val bookmark by viewModel.getBookmarkById(bookmarkId).collectAsState(initial = null)
     val bookmarkWithTags by viewModel.getBookmarkWithTags(bookmarkId).collectAsState(initial = null)
     var openAlertDialog by remember { mutableStateOf(false) }
@@ -268,14 +271,37 @@ fun DetailScreen(bookmarkId: String, viewModel: BookmarkViewModel,
 
             Spacer(Modifier.height(20.dp))
 
-            ButtonRow(icon = Icons.Default.OpenInNew, text = stringResource(R.string.open), onClick = {
-                val intent = Intent(
-                    Intent.ACTION_VIEW,
-                    currentBookmark.url.toUri()
-                )
-                context.startActivity(intent)
-                viewModel.markAsOpened(currentBookmark.id)
-            })
+            ButtonRow(icon = Icons.Default.OpenInNew, text = stringResource(R.string.open),
+                onClick = {
+                    val targetUrl = currentBookmark.url
+
+                    if (targetUrl.isNullOrBlank()) {
+                        return@ButtonRow
+                    }
+
+                    if (openInExternalBrowser) {
+                        openExternalBrowser(context, targetUrl)
+                    } else {
+                        navController.navigate("browser/${currentBookmark.id}")
+                    }
+
+                    viewModel.markAsOpened(currentBookmark.id)
+                }
+            )
+            Spacer(Modifier.height(20.dp))
+            ButtonRow(
+                icon = Icons.Default.ContentCopy,
+                text = stringResource(R.string.copy_link),
+                onClick = {
+                    val clip = ClipData.newPlainText("Saved URL", currentBookmark.url)
+                    clipboardManager.setPrimaryClip(clip)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.copied_url),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
             Spacer(Modifier.height(20.dp))
             ButtonRow(
                 icon = Icons.Default.Edit,
@@ -302,6 +328,14 @@ fun DetailScreen(bookmarkId: String, viewModel: BookmarkViewModel,
                         !currentBookmark.isFavorite,
                         System.currentTimeMillis()
                     )
+                    Toast.makeText(context,
+                        if(!currentBookmark.isFavorite) {
+                            "Added to favorites"
+                        } else {
+                            "Removed from favorites"
+                        },
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             )
 
@@ -323,6 +357,10 @@ fun DetailScreen(bookmarkId: String, viewModel: BookmarkViewModel,
                         isArchived = !currentBookmark.isArchived,
                         updatedAt = System.currentTimeMillis()
                     )
+                    Toast.makeText(context,
+                        context.getString(R.string.archived_from),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             )
             Spacer(Modifier.height(20.dp))
@@ -362,6 +400,7 @@ fun DetailScreen(bookmarkId: String, viewModel: BookmarkViewModel,
                         val encodedUrl = Uri.encode(url)
                         navController.navigate("browser/$encodedUrl")
                     }
+                    viewModel.markAsOpened(bookmark.bookmark.id)
                 },
                 onSave = { updatedBookmark, updatedTags ->
                     viewModel.updateBookmarkWithTags(
@@ -381,6 +420,10 @@ fun DetailScreen(bookmarkId: String, viewModel: BookmarkViewModel,
                 viewModel.deleteBookmark(currentBookmark.id)
                 openAlertDialog = false
                 navController.popBackStack()
+                Toast.makeText(context,
+                    context.getString(R.string.bookmark_deleted),
+                    Toast.LENGTH_SHORT
+                ).show()
             },
             dialogTitle = stringResource(R.string.are_you_sure),
             dialogText = stringResource(R.string.do_you_really_want_to_delete_this),
