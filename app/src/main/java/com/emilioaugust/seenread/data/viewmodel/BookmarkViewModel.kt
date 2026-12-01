@@ -9,7 +9,6 @@ import com.emilioaugust.seenread.data.entity.BookmarkWithTags
 import com.emilioaugust.seenread.data.repository.BookmarkRepository
 import com.emilioaugust.seenread.data.repository.ImportResult
 import com.emilioaugust.seenread.ui.enums.Intention
-import com.emilioaugust.seenread.utils.PageMetadataFetcher
 import com.emilioaugust.seenread.utils.normalizeUrl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,12 +19,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 class BookmarkViewModel(application: Application) : AndroidViewModel(application) {
     private val repository =
         BookmarkRepository(AppDatabase.getInstance(application).bookmarkDao(),
             AppDatabase.getInstance(application).tagDao(),
+            AppDatabase.getInstance(application).faviconCacheDao(),
             AppDatabase.getInstance(application)
         )
 
@@ -134,7 +133,7 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
 
             launch {
                 runCatching {
-                    PageMetadataFetcher.fetchMetadata(normalizedUrl)
+                    repository.fetchMetadataWithCache(normalizedUrl)
                 }.onSuccess { metadata ->
                     metadata ?: return@onSuccess
 
@@ -156,31 +155,6 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun addSharedLink(url: String) {
-        val normalizedUrl = normalizeUrl(url) ?: return
-
-        val now = System.currentTimeMillis()
-
-        val bookmark = BookmarkEntity(
-            id = UUID.randomUUID().toString(),
-            url = normalizedUrl,
-            title = null,
-            coverImageUrl = null,
-            faviconUrl = null,
-            intention = Intention.READ,
-            note = null,
-            isFavorite = false,
-            isArchived = false,
-            createdAt = now,
-            updatedAt = now,
-            archivedAt = null,
-            lastOpenedAt = null
-        )
-
-        addBookmark(bookmark)
-    }
-
-
     fun keepFromReview(bookmark: BookmarkEntity) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -191,11 +165,7 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setArchived(
-        id: String,
-        isArchived: Boolean,
-        updatedAt: Long
-    ) {
+    fun setArchived(id: String, isArchived: Boolean, updatedAt: Long) {
         viewModelScope.launch {
             repository.setArchived(id, isArchived, updatedAt)
         }
@@ -230,7 +200,7 @@ class BookmarkViewModel(application: Application) : AndroidViewModel(application
         return repository.getBookmarkById(id)
     }
 
-    fun getBookmarkByUrl(url: String): Flow<BookmarkEntity> {
+    fun getBookmarkByUrl(url: String): Flow<BookmarkEntity?> {
         return repository.getBookmarkByUrl(url)
     }
 
