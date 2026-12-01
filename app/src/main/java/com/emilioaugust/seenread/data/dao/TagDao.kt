@@ -27,10 +27,6 @@ interface TagDao {
     fun getBookmarkWithTags(bookmarkId: String): Flow<BookmarkWithTags?>
 
     @Transaction
-    @Query("SELECT * FROM bookmarks")
-    fun getAllBookmarksWithTags(): Flow<List<BookmarkWithTags>>
-
-    @Transaction
     suspend fun addTagToBookmark(
         bookmarkId: String,
         tagName: String

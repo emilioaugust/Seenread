@@ -29,6 +29,20 @@ interface BookmarkDao {
     @Update
     suspend fun update(bookmark: BookmarkEntity)
 
+    @Query("""
+    UPDATE bookmarks
+       SET title = COALESCE(:title, title),
+           faviconUrl = COALESCE(:faviconUrl, faviconUrl),
+           updatedAt = :updatedAt
+     WHERE url = :url
+""")
+    suspend fun updateMetadataByUrl(
+        url: String,
+        title: String?,
+        faviconUrl: String?,
+        updatedAt: Long = System.currentTimeMillis()
+    )
+
     @Query("UPDATE bookmarks SET isFavorite = :isFavorite, updatedAt = :updatedAt WHERE id = :id")
     suspend fun setFavorite(id: String, isFavorite: Boolean, updatedAt: Long)
 
@@ -71,7 +85,7 @@ interface BookmarkDao {
     fun getById(id: String): Flow<BookmarkEntity?>
 
     @Query("SELECT * FROM bookmarks WHERE url = :url LIMIT 1")
-    fun getByUrl(url: String): Flow<BookmarkEntity>
+    fun getByUrl(url: String): Flow<BookmarkEntity?>
 
     @Transaction
     @Query("""
