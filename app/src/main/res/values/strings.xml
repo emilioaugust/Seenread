@@ -101,7 +101,7 @@
     <string name="y_ago">%1$dy ago</string>
     <string name="saved_ago">Saved %1$s</string>
     <string name="never_opened">Never opened</string>
-    <string name="just_now">Just now</string>
+    <string name="just_now">just now</string>
     <string name="opened">Opened %1$s</string>
     <string name="unknown_archive_date">Unknown archive date</string>
     <string name="archived_just_now">Archived just now</string>
@@ -109,7 +109,19 @@
     <string name="archived_h_ago">Archived %1$dh ago</string>
     <string name="archived_d_ago">Archived %1$dd ago</string>
     <string name="archived">Archived %1$s</string>
+    <string name="archived_from">Archived</string>
     <string name="bookmark_successfully_saved">Successfully saved</string>
     <string name="bookmark_already_exists">Bookmark already exists</string>
     <string name="saved_to_seenread">Saved to Seenread</string>
+    <string name="no">No</string>
+    <string name="yes">Yes</string>
+    <string name="loading">Loading...</string>
+    <string name="copied_url">Copied URL</string>
+    <string name="copy_link">Copy link</string>
+    <string name="watch">Watch</string>
+    <string name="removed_from_archives">Removed from archives</string>
+    <string name="bookmark_deleted">Bookmark deleted</string>
+    <string name="added_to_favorites">Added to favorites</string>
+    <string name="removed_from_favorites">Removed from favorites</string>
+    <string name="couldn_t_find_url">Couldn\'t find URL</string>
 </resources>

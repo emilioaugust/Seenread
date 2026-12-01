@@ -39,7 +39,7 @@
     <string name="library">Библиотека</string>
     <string name="search">Поиск...</string>
     <string name="nothing_found">Ничего не найдено</string>
-    <string name="no_bookmarks_match_your_search_for">Нет закладок, соответствующих вашему запросу\n\"%1$s\"</string>
+    <string name="no_bookmarks_match_your_search_for">Нет закладок,\nсоответствующих вашему запросу\n\"%1$s\"</string>
     <string name="no_bookmarks_yet">Закладок пока нет</string>
     <string name="save_links_from_anywhere_using_the_share_menu_or_the_button">Сохраняйте ссылки откуда\nугодно с помощью\nменю «Поделиться» или кнопки +</string>
     <string name="recent">Недавние</string>
@@ -109,7 +109,19 @@
     <string name="archived_h_ago">Архивировано %1$d ч назад</string>
     <string name="archived_d_ago">Архивировано %1$d дн назад</string>
     <string name="archived">Архивировано %1$s</string>
+    <string name="archived_from">Архивировано</string>
     <string name="bookmark_successfully_saved">Закладка успешно сохранена</string>
     <string name="bookmark_already_exists">Закладка уже существует</string>
     <string name="saved_to_seenread">Сохранено в Seenread</string>
+    <string name="no">Нет</string>
+    <string name="yes">Да</string>
+    <string name="loading">Загрузка...</string>
+    <string name="copied_url">Ссылка скопирована</string>
+    <string name="copy_link">Скопировать ссылку</string>
+    <string name="watch">Смотреть</string>
+    <string name="removed_from_archives">Удалено из архива</string>
+    <string name="bookmark_deleted">Закладка удалена</string>
+    <string name="added_to_favorites">Добавлено в избранное</string>
+    <string name="removed_from_favorites">Удалено из избранного</string>
+    <string name="couldn_t_find_url">Не удалось найти URL</string>
 </resources>
