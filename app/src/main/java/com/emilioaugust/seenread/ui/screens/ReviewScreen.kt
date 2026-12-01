@@ -1,6 +1,7 @@
 package com.emilioaugust.seenread.ui.screens
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -10,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +22,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.KeyboardBackspace
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -65,7 +70,9 @@ import coil3.request.crossfade
 import com.emilioaugust.seenread.R
 import com.emilioaugust.seenread.data.entity.BookmarkEntity
 import com.emilioaugust.seenread.data.viewmodel.BookmarkViewModel
-import com.emilioaugust.seenread.ui.commons.BottomBarNavigation
+import com.emilioaugust.seenread.data.viewmodel.SettingsViewModel
+import com.emilioaugust.seenread.ui.commons.DeleteAlertDialog
+import com.emilioaugust.seenread.ui.theme.ThemeMode
 import com.emilioaugust.seenread.utils.formatSavedTime
 import com.emilioaugust.seenread.utils.getClearDomain
 import com.emilioaugust.seenread.utils.getFaviconUrl
@@ -74,28 +81,39 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewScreen(navController: NavController, viewModel: BookmarkViewModel) {
+fun ReviewScreen(navController: NavController, viewModel: BookmarkViewModel,
+                 settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
     val bookmarksOlderThan14Days by viewModel.bookmarksOlderThan14Days.collectAsState()
+
+    val themeMode by settingsViewModel.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+
+    var openAlertDialog by remember { mutableStateOf(false) }
+    var bookmarkToDelete by remember { mutableStateOf<BookmarkEntity?>(null) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = stringResource(R.string.review),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.KeyboardBackspace, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.clickable { navController.popBackStack() })
+
+                        Spacer(Modifier.width(20.dp))
+                        Text(
+                            text = stringResource(R.string.review),
+                            color = MaterialTheme.colorScheme.tertiary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
-        },
-        bottomBar = {
-            BottomBarNavigation(navController)
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
@@ -116,7 +134,13 @@ fun ReviewScreen(navController: NavController, viewModel: BookmarkViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.no_review),
+                        painter = painterResource(
+                            if(isSystemInDarkTheme() || themeMode == ThemeMode.DARK) {
+                                R.drawable.no_review_dark
+                            } else {
+                                R.drawable.no_review
+                            }
+                        ),
                         contentDescription = null,
                         modifier = Modifier.size(320.dp),
                         contentScale = ContentScale.Fit
@@ -150,18 +174,48 @@ fun ReviewScreen(navController: NavController, viewModel: BookmarkViewModel) {
                     ReviewCard(
                         context = context,
                         bookmarkEntity = item,
-                        onKeep = { viewModel.keepFromReview(item) },
+                        onKeep = {
+                            viewModel.keepFromReview(item)
+                            Toast.makeText(context,
+                                context.getString(R.string.bookmark_successfully_saved),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                                 },
                         onArchive = {
                             viewModel.setArchived(
                                 id = item.id,
                                 isArchived = !item.isArchived,
                                 updatedAt = System.currentTimeMillis()
-                            ) },
-                        onDelete = { viewModel.deleteBookmark(item.id) }
+                            )
+                            Toast.makeText(context,
+                                context.getString(R.string.archived),
+                                Toast.LENGTH_SHORT
+                            ).show() },
+                        onDelete = {
+                            bookmarkToDelete = item
+                            openAlertDialog = true
+                        }
                     )
                 }
             }
         }
+    }
+
+    if(openAlertDialog && bookmarkToDelete != null) {
+        DeleteAlertDialog(
+            onDismissRequest = { openAlertDialog = false },
+            onConfirmation = {
+                viewModel.deleteBookmark(bookmarkToDelete!!.id)
+                openAlertDialog = false
+                Toast.makeText(context,
+                    context.getString(R.string.bookmark_deleted),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            dialogTitle = stringResource(R.string.are_you_sure),
+            dialogText = stringResource(R.string.do_you_really_want_to_delete_this),
+            icon = Icons.Default.DeleteForever
+        )
     }
 }
 
