@@ -2,11 +2,13 @@ package com.emilioaugust.seenread.data.repository
 
 import androidx.room.withTransaction
 import com.emilioaugust.seenread.data.dao.BookmarkDao
+import com.emilioaugust.seenread.data.dao.FaviconCacheDao
 import com.emilioaugust.seenread.data.dao.TagDao
 import com.emilioaugust.seenread.data.database.AppDatabase
 import com.emilioaugust.seenread.data.entity.BookmarkEntity
 import com.emilioaugust.seenread.data.entity.BookmarkTagCrossRef
 import com.emilioaugust.seenread.data.entity.BookmarkWithTags
+import com.emilioaugust.seenread.data.entity.FaviconCacheEntity
 import com.emilioaugust.seenread.data.entity.TagEntity
 import com.emilioaugust.seenread.data.export.BookmarkCsv
 import com.emilioaugust.seenread.data.export.BookmarkExportDto
@@ -14,6 +16,8 @@ import com.emilioaugust.seenread.data.export.BookmarkExportFile
 import com.emilioaugust.seenread.data.export.BookmarkHtml
 import com.emilioaugust.seenread.data.export.toExportDto
 import com.emilioaugust.seenread.ui.enums.Intention
+import com.emilioaugust.seenread.utils.PageMetadata
+import com.emilioaugust.seenread.utils.PageMetadataFetcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import java.util.UUID
@@ -26,17 +30,13 @@ data class ImportResult(
 class BookmarkRepository(
     private val dao: BookmarkDao,
     private val tagDao: TagDao,
+    private val faviconCacheDao: FaviconCacheDao,
     private val database: AppDatabase
 ) {
 
     fun getAllItems(): Flow<List<BookmarkWithTags>> {
         return dao.observeActiveWithTags()
     }
-
-    fun getAllItemsForLibrary(): Flow<List<BookmarkWithTags>> {
-        return dao.observeActiveWithTagsForLibrary()
-    }
-
     fun getAllArchived(): Flow<List<BookmarkEntity>> {
         return dao.observeArchived()
     }
@@ -69,6 +69,30 @@ class BookmarkRepository(
         )
     }
 
+    suspend fun fetchMetadataWithCache(url: String): PageMetadata? {
+        val host = PageMetadataFetcher.getHost(url)
+            ?: return PageMetadataFetcher.fetchMetadata(url)
+
+        val cached = faviconCacheDao.getByHost(host)
+
+        val metadata = PageMetadataFetcher.fetchMetadata(
+            url = url,
+            cachedFaviconUrl = cached?.faviconUrl,
+            faviconCached = cached != null
+        ) ?: return null
+
+        if (cached == null) {
+            faviconCacheDao.insert(
+                FaviconCacheEntity(
+                    host = host,
+                    faviconUrl = metadata.faviconUrl
+                )
+            )
+        }
+
+        return metadata
+    }
+
     suspend fun insertBookmarkWithTags(
         bookmark: BookmarkEntity,
         tags: List<String>
@@ -83,15 +107,19 @@ class BookmarkRepository(
         }
     }
 
-    suspend fun saveCopiedUrl(url: String): Boolean {
+    suspend fun saveCopiedUrl(
+        url: String,
+        title: String? = null,
+        faviconUrl: String? = null
+    ): Boolean {
         val now = System.currentTimeMillis()
 
         val bookmark = BookmarkEntity(
             id = UUID.randomUUID().toString(),
             url = url,
-            title = null,
+            title = title,
             coverImageUrl = null,
-            faviconUrl = null,
+            faviconUrl = faviconUrl,
             intention = Intention.READ,
             note = null,
             isFavorite = false,
@@ -106,6 +134,11 @@ class BookmarkRepository(
             val insertedId = dao.insertBookmarkIgnore(bookmark)
             insertedId != -1L
         }
+    }
+
+    suspend fun updateMetadata(url: String, title: String?, faviconUrl: String?) {
+        if (title == null && faviconUrl == null) return
+        dao.updateMetadataByUrl(url, title, faviconUrl)
     }
 
     suspend fun updateBookmarkWithTags(
@@ -187,7 +220,7 @@ class BookmarkRepository(
         )
 
         require(exportFile.version == 1) {
-            "Неподдерживаемая версия файла"
+            "Unsupported file version"
         }
 
         return importExportDtos(exportFile.bookmarks)
@@ -235,11 +268,11 @@ class BookmarkRepository(
             bookmarks.forEach { dto ->
 
                 require(dto.id.isNotBlank()) {
-                    "Обнаружена закладка без ID"
+                    "Found bookmark without ID"
                 }
 
                 require(dto.url.isNotBlank()) {
-                    "Обнаружена закладка без URL"
+                    "Found bookmark without URL"
                 }
 
                 val intention = runCatching {
