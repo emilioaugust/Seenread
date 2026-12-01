@@ -1,0 +1,35 @@
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1500dp"
+    android:height="1500dp"
+    android:viewportWidth="1500"
+    android:viewportHeight="1500">
+  <path
+      android:pathData="M258.5,1013.5C258.5,1013.5 143.5,974.5 147.5,841.5C151.5,708.5 302.5,642.5 341.5,638.5C380.5,634.5 456.5,614.5 456.5,506.5C456.5,398.5 631.8,369 653.5,365.5C678.5,361.5 813.5,350.5 881.5,336.5C949.5,322.5 1080.5,348.5 1143.5,454.5C1206.5,560.5 1169.5,634.5 1277.5,658.5C1385.5,682.5 1397.5,853.5 1349.5,917.5C1301.5,981.5 1247.5,1007.5 1169.5,1026.5C1169.5,1026.5 1201.5,1133.5 1082.5,1169.5C963.5,1205.5 441.5,1190.5 441.5,1190.5C441.5,1190.5 242.5,1178.5 258.5,1013.5Z"
+      android:fillColor="#2e2e2e"/>
+  <path
+      android:pathData="M837.4,653.2L996.3,678.5C1009.8,680.6 1014.7,697.4 1004.7,707L889.9,816.2C885.8,820.1 883.9,825.7 884.8,831.3L910.7,987.8C913,1001.5 898.4,1012.1 886.3,1005.6L745.4,929.5C740.7,926.9 735,926.9 730.1,929.4L587.6,1001.9C575.4,1008.1 561.7,997.9 564.1,984.4L592.1,827C593.1,821.6 591.4,816.2 587.5,812.4L473.9,699.6C464.1,689.9 470,672.9 483.8,671.1L641.1,650.5C646.6,649.8 651.5,646.3 654,641.3L725.4,499.8C731.6,487.4 749.1,487.3 755.1,499.5L825.4,644.3C827.7,649 832.2,652.3 837.4,653.2Z"
+      android:strokeWidth="36"
+      android:fillColor="#00000000"
+      android:strokeColor="#21795f"/>
+  <path
+      android:pathData="M337.5,556.7L337,558C334.6,564 327.7,566.9 321.7,564.5L227.6,526.5C221.6,524.1 218.7,517.2 221.1,511.2L221.6,509.9C224,503.9 230.9,501 236.9,503.4L331,541.4C337,543.8 339.9,550.7 337.5,556.7Z"
+      android:fillColor="#1e7059"/>
+  <path
+      android:pathData="M388.1,497.7L386.9,498.4C381.3,501.6 374.1,499.7 370.8,494.1L320,406.2C316.8,400.6 318.7,393.4 324.3,390.1L325.5,389.4C331.1,386.2 338.3,388.1 341.6,393.7L392.4,481.6C395.6,487.3 393.7,494.5 388.1,497.7Z"
+      android:fillColor="#1e7059"/>
+</vector>
