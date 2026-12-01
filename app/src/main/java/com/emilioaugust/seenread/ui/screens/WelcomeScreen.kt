@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,10 +77,19 @@ fun WelcomeScreen(onNavigateTo: () -> Unit, onNavigateToAbout: () -> Unit) {
                 contentScale = ContentScale.Fit
             )
 
-            TextButtonCard(text = stringResource(R.string.get_started),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-                onClick = { onNavigateTo() })
+            TextButton(
+                onClick = { onNavigateTo() },
+                colors = ButtonDefaults.textButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary ,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier
+                    .fillMaxWidth().padding(horizontal = 20.dp),
+                shape = MaterialTheme.shapes.large
+            ) {
+                Text(stringResource(R.string.get_started), style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+            }
 
             Spacer(Modifier.height(16.dp))
 
