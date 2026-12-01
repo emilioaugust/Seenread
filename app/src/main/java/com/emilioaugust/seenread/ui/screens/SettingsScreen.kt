@@ -62,6 +62,7 @@ import androidx.navigation.NavController
 import com.emilioaugust.seenread.R
 import com.emilioaugust.seenread.data.viewmodel.BookmarkViewModel
 import com.emilioaugust.seenread.data.viewmodel.SettingsViewModel
+import com.emilioaugust.seenread.ui.commons.BottomBarNavigation
 import com.emilioaugust.seenread.ui.commons.DeleteAlertDialog
 import com.emilioaugust.seenread.ui.enums.AppLanguage
 import com.emilioaugust.seenread.ui.enums.Screen
@@ -70,11 +71,14 @@ import com.emilioaugust.seenread.ui.theme.lighten
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(navController: NavController, settingsViewModel: SettingsViewModel,
-                   viewModel: BookmarkViewModel, onBack: () -> Unit) {
+fun SettingsScreen(settingsViewModel: SettingsViewModel,
+                   viewModel: BookmarkViewModel, onBack: () -> Unit, onNavigateToAbout: (String) -> Unit) {
     val themeMode by settingsViewModel.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     val openInExternalBrowser by settingsViewModel.openInExternalBrowser.collectAsStateWithLifecycle()
     val autoFillCopiedUrlFlow by settingsViewModel.autoFillCopiedUrlFlow.collectAsStateWithLifecycle()
@@ -248,201 +252,193 @@ fun SettingsScreen(navController: NavController, settingsViewModel: SettingsView
             }
         }
     }
-
     // end of launchers
 
-    Scaffold(
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.KeyboardBackspace, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.clickable { onBack() })
-
-                        Spacer(Modifier.width(20.dp))
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        item {
+            Text(
+                text = stringResource(R.string.appearance),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = themeMode == mode,
+                        onClick = { settingsViewModel.setThemeMode(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = ThemeMode.entries.size
+                        )
+                    ) {
                         Text(
-                            text = stringResource(R.string.settings),
-                            color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.headlineSmall,
+                            text = when (mode) {
+                                ThemeMode.SYSTEM -> stringResource(R.string.system)
+                                ThemeMode.LIGHT -> stringResource(R.string.light)
+                                ThemeMode.DARK -> stringResource(R.string.dark)
+                            },
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        },
-    ) { padding ->
-        LazyColumn(modifier = Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .padding(horizontal = 16.dp)) {
-            item {
-                Text(text = stringResource(R.string.appearance), style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Gray)
-                Spacer(modifier = Modifier.height(16.dp))
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = themeMode == mode,
-                            onClick = { settingsViewModel.setThemeMode(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = ThemeMode.entries.size
-                                )
-                        ) {
-                            Text(
-                                text = when (mode) {
-                                    ThemeMode.SYSTEM -> stringResource(R.string.system)
-                                    ThemeMode.LIGHT -> stringResource(R.string.light)
-                                    ThemeMode.DARK -> stringResource(R.string.dark)
-                                },
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
                 }
-
-                Spacer(Modifier.height(16.dp))
-
-                Text(text = stringResource(R.string.preferences), style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Gray)
-                Spacer(Modifier.height(18.dp))
-                SettingsSwitchItem(
-                    icon = R.drawable.open_link,
-                    text = stringResource(R.string.open_links),
-                    subText = stringResource(R.string.open_links_in_an_external_browser),
-                    checked = openInExternalBrowser,
-                    onCheckedChange = {
-                        settingsViewModel.setOpenInExternalBrowser(!openInExternalBrowser)
-                    }
-                )
-
-                Spacer(Modifier.height(18.dp))
-
-                HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
-
-                Spacer(Modifier.height(18.dp))
-
-                SettingsSwitchItem(
-                    icon = R.drawable.auto_fill,
-                    text = stringResource(R.string.auto_fill_links),
-                    size = 24.dp,
-                    subText = stringResource(R.string.fill_links_in_url_field_automatically),
-                    checked = autoFillCopiedUrlFlow,
-                    onCheckedChange = {
-                        settingsViewModel.setAutoFillCopiedUrl(!autoFillCopiedUrlFlow)
-                    }
-                )
-
-                Spacer(Modifier.height(18.dp))
-
-                HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
-
-                Spacer(Modifier.height(18.dp))
-
-                SettingsDropdown(
-                    icon = R.drawable.language,
-                    text = stringResource(R.string.change_language),
-                    subText = stringResource(R.string.change_app_language),
-                    selected = language,
-                    options = AppLanguage.entries,
-                    label = { stringResource(it.titleRes) },
-                    onSelected = { lang ->
-                        scope.launch {
-                            settingsViewModel.setLanguage(lang)
-                            activity.recreate()
-                        }
-                    }
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                Text(text = stringResource(R.string.data), style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Gray)
-                Spacer(Modifier.height(18.dp))
-
-                SettingsCard(
-                    icon = R.drawable.export,
-                    text = stringResource(R.string.export_bookmarks),
-                    subText = stringResource(R.string.save_data_in_json_csv_or_html),
-                    onClick = {
-                        showExportDialog = true
-                    }
-                )
-
-                Spacer(Modifier.height(18.dp))
-
-                HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
-
-                Spacer(Modifier.height(18.dp))
-
-                SettingsCard(
-                    icon = R.drawable.resource_import,
-                    text = stringResource(R.string.import_bookmarks),
-                    subText = stringResource(R.string.import_data_from_file),
-                    onClick = {
-                        showImportDialog = true
-                    }
-                )
-                Spacer(Modifier.height(18.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
-                Spacer(Modifier.height(18.dp))
-
-                SettingsCard(icon = R.drawable.archive_clear, text = stringResource(R.string.clear_archive), size = 24.dp,
-                    subText = stringResource(R.string.delete_all_archived_items), onClick = { openAlertDialogDeleteAllArchived = true })
-
-                Spacer(Modifier.height(18.dp))
-                HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
-                Spacer(Modifier.height(18.dp))
-
-                Row(modifier = Modifier.clickable { openAlertDialogDeleteAll = true },
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.delete), modifier = Modifier.size(24.dp),
-                        contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        stringResource(R.string.delete_all_bookmarks), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                Spacer(Modifier.height(26.dp))
-
-                Text(text = stringResource(R.string.about), style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Gray)
-                Spacer(Modifier.height(18.dp))
-
-                Row(modifier = Modifier.clickable { navController.navigate(Screen.About.route) },
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.about), modifier = Modifier.size(26.dp),
-                        contentDescription = null, tint = Color.Unspecified)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        stringResource(R.string.about), style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    Spacer(Modifier.weight(1f))
-
-                    Icon(
-                        Icons.Default.KeyboardArrowRight,
-                        contentDescription = null
-                    )
-                }
-
-                Spacer(Modifier.height(20.dp))
             }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.preferences),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.Gray
+            )
+            Spacer(Modifier.height(18.dp))
+            SettingsSwitchItem(
+                icon = R.drawable.open_link,
+                text = stringResource(R.string.open_links),
+                subText = stringResource(R.string.open_links_in_an_external_browser),
+                checked = openInExternalBrowser,
+                onCheckedChange = {
+                    settingsViewModel.setOpenInExternalBrowser(!openInExternalBrowser)
+                }
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+
+            Spacer(Modifier.height(18.dp))
+
+            SettingsSwitchItem(
+                icon = R.drawable.auto_fill,
+                text = stringResource(R.string.auto_fill_links),
+                size = 24.dp,
+                subText = stringResource(R.string.fill_links_in_url_field_automatically),
+                checked = autoFillCopiedUrlFlow,
+                onCheckedChange = {
+                    settingsViewModel.setAutoFillCopiedUrl(!autoFillCopiedUrlFlow)
+                }
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+
+            Spacer(Modifier.height(18.dp))
+
+            SettingsDropdown(
+                icon = R.drawable.language,
+                text = stringResource(R.string.change_language),
+                subText = stringResource(R.string.change_app_language),
+                selected = language,
+                options = AppLanguage.entries,
+                label = { stringResource(it.titleRes) },
+                onSelected = { lang ->
+                    scope.launch {
+                        settingsViewModel.setLanguage(lang)
+                        activity.recreate()
+                    }
+                }
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                text = stringResource(R.string.data), style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.Gray
+            )
+            Spacer(Modifier.height(18.dp))
+
+            SettingsCard(
+                icon = R.drawable.export,
+                text = stringResource(R.string.export_bookmarks),
+                subText = stringResource(R.string.save_data_in_json_csv_or_html),
+                onClick = {
+                    showExportDialog = true
+                }
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+
+            Spacer(Modifier.height(18.dp))
+
+            SettingsCard(
+                icon = R.drawable.resource_import,
+                text = stringResource(R.string.import_bookmarks),
+                subText = stringResource(R.string.import_data_from_file),
+                onClick = {
+                    showImportDialog = true
+                }
+            )
+            Spacer(Modifier.height(18.dp))
+            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+            Spacer(Modifier.height(18.dp))
+
+            SettingsCard(
+                icon = R.drawable.archive_clear,
+                text = stringResource(R.string.clear_archive),
+                size = 24.dp,
+                subText = stringResource(R.string.delete_all_archived_items),
+                onClick = { openAlertDialogDeleteAllArchived = true })
+
+            Spacer(Modifier.height(18.dp))
+            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+            Spacer(Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier.clickable { openAlertDialogDeleteAll = true },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painterResource(R.drawable.delete), modifier = Modifier.size(24.dp),
+                    contentDescription = null, tint = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.delete_all_bookmarks),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Spacer(Modifier.height(26.dp))
+
+            Text(
+                text = stringResource(R.string.about), style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.Gray
+            )
+            Spacer(Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier.clickable { onNavigateToAbout(Screen.About.route) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painterResource(R.drawable.about), modifier = Modifier.size(26.dp),
+                    contentDescription = null, tint = Color.Unspecified
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.about), style = MaterialTheme.typography.bodyMedium
+                )
+
+                Spacer(Modifier.weight(1f))
+
+                Icon(
+                    Icons.Default.KeyboardArrowRight,
+                    contentDescription = null
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
         }
     }
+
 
     if (showExportDialog) {
         AlertDialog(
@@ -457,7 +453,12 @@ fun SettingsScreen(navController: NavController, settingsViewModel: SettingsView
                     TextButton(
                         onClick = {
                             showExportDialog = false
-                            exportHtmlLauncher.launch("seenread_bookmarks.html")
+                            exportHtmlLauncher.launch("seenread_bookmarks_${
+                                SimpleDateFormat(
+                                    "yyyy-MM-dd_HH-mm",
+                                    Locale.getDefault()
+                                ).format(Date())
+                            }.html")
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -467,7 +468,12 @@ fun SettingsScreen(navController: NavController, settingsViewModel: SettingsView
                     TextButton(
                         onClick = {
                             showExportDialog = false
-                            exportJsonLauncher.launch("seenread_bookmarks.json")
+                            exportJsonLauncher.launch("seenread_bookmarks_${
+                                SimpleDateFormat(
+                                    "yyyy-MM-dd_HH-mm",
+                                    Locale.getDefault()
+                                ).format(Date())
+                            }.json")
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -477,7 +483,12 @@ fun SettingsScreen(navController: NavController, settingsViewModel: SettingsView
                     TextButton(
                         onClick = {
                             showExportDialog = false
-                            exportCsvLauncher.launch("seenread_bookmarks.csv")
+                            exportCsvLauncher.launch("seenread_bookmarks_${
+                                SimpleDateFormat(
+                                    "yyyy-MM-dd_HH-mm",
+                                    Locale.getDefault()
+                                ).format(Date())
+                            }.csv")
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -560,7 +571,7 @@ fun SettingsScreen(navController: NavController, settingsViewModel: SettingsView
             onConfirmation = {
                 viewModel.deleteAllBookmarks()
                 openAlertDialogDeleteAll = false
-                navController.popBackStack()
+                onBack()
             },
             dialogTitle = stringResource(R.string.are_you_sure),
             dialogText = stringResource(R.string.do_you_really_want_to_delete_all_bookmarks),
@@ -574,7 +585,7 @@ fun SettingsScreen(navController: NavController, settingsViewModel: SettingsView
             onConfirmation = {
                 viewModel.deleteAllArchivedBookmarks()
                 openAlertDialogDeleteAllArchived = false
-                navController.popBackStack()
+                onBack()
             },
             dialogTitle = stringResource(R.string.are_you_sure),
             dialogText = stringResource(R.string.do_you_really_want_to_delete_all_archived_bookmarks),

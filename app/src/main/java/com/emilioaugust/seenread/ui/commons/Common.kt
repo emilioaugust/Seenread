@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
@@ -46,10 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.emilioaugust.seenread.R
-import com.emilioaugust.seenread.ui.enums.Screen
 
 @Composable
 fun TextButtonCard(text: String, containerColor: Color = Color.Transparent,
@@ -61,8 +59,7 @@ fun TextButtonCard(text: String, containerColor: Color = Color.Transparent,
             contentColor = contentColor
         ),
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 32.dp, end = 32.dp),
+            .fillMaxWidth(),
         shape = MaterialTheme.shapes.large
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge,
@@ -74,7 +71,7 @@ fun TextButtonCard(text: String, containerColor: Color = Color.Transparent,
 fun TopBarMenu(
     onArchiveClick: () -> Unit,
     onFavoritesClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onReviewClick: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -118,45 +115,48 @@ fun TopBarMenu(
             }
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.settings),
+            text = { Text(stringResource(R.string.review),
                 color = MaterialTheme.colorScheme.onPrimaryContainer) },
             leadingIcon = {
                 Icon(
-                    Icons.Default.Settings,
+                    painterResource(R.drawable.review),
+                    modifier = Modifier.size(24.dp),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
-                ) },
+                )
+            },
             onClick = {
                 expanded = false
-                onSettingsClick()
+                onReviewClick()
             }
         )
     }
 }
 
 @Composable
-fun BottomBarNavigation(navController: NavController) {
+fun BottomBarNavigation(
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit
+) {
     Column {
         Divider(
             color = MaterialTheme.colorScheme.outline,
             thickness = 0.8.dp
         )
         NavigationBar(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
-            val currentRoute =
-                navController.currentBackStackEntryAsState().value?.destination?.route
+
             NavigationBarItem(
-                selected = currentRoute == Screen.Recent.route,
-                onClick = {
-                    navController.navigate(Screen.Recent.route) {
-                        launchSingleTop = true
-                    }
+                selected = selectedIndex == 0,
+                onClick = { onTabSelected(0) },
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.recent),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = if (selectedIndex == 0) Color.Unspecified
+                        else MaterialTheme.colorScheme.onTertiary
+                    )
                 },
-                icon = { Icon(painterResource(R.drawable.recent), contentDescription = null,
-                    modifier = Modifier.size(24.dp), tint = if(currentRoute == Screen.Recent.route) {
-                        Color.Unspecified
-                    } else {
-                        MaterialTheme.colorScheme.onTertiary
-                    }) },
                 label = { Text(stringResource(R.string.recent)) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -168,20 +168,17 @@ fun BottomBarNavigation(navController: NavController) {
             )
 
             NavigationBarItem(
-                selected = currentRoute == Screen.Library.route,
-                onClick = {
-                    navController.navigate(Screen.Library.route) {
-                        launchSingleTop = true
-                    }
+                selected = selectedIndex == 1,
+                onClick = { onTabSelected(1) },
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.library),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = if (selectedIndex == 1) Color.Unspecified
+                        else MaterialTheme.colorScheme.onTertiary
+                    )
                 },
-                icon = { Icon(painterResource(R.drawable.library), contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = if(currentRoute == Screen.Library.route) {
-                        Color.Unspecified
-                    } else {
-                        MaterialTheme.colorScheme.onTertiary
-                    }
-                ) },
                 label = { Text(stringResource(R.string.library)) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Color.Unspecified,
@@ -193,19 +190,10 @@ fun BottomBarNavigation(navController: NavController) {
             )
 
             NavigationBarItem(
-                selected = currentRoute == Screen.Review.route,
-                onClick = {
-                    navController.navigate(Screen.Review.route) {
-                        launchSingleTop = true
-                    }
-                },
-                icon = { Icon(painterResource(R.drawable.review), contentDescription = null,
-                    modifier = Modifier.size(24.dp), tint = if(currentRoute == Screen.Review.route) {
-                        Color.Unspecified
-                    } else {
-                        MaterialTheme.colorScheme.onTertiary
-                    }) },
-                label = { Text(stringResource(R.string.review)) },
+                selected = selectedIndex == 2,
+                onClick = { onTabSelected(2) },
+                icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                label = { Text(stringResource(R.string.settings)) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -220,8 +208,8 @@ fun BottomBarNavigation(navController: NavController) {
 
 @Composable
 fun MoreOnCard(expanded: Boolean,
-               onDismiss: () -> Unit,
-               onEdit: () -> Unit, onFavorite: () -> Unit,
+               onDismiss: () -> Unit, onEdit: () -> Unit,
+               onCopy: () -> Unit, onFavorite: () -> Unit,
                onArchive: () -> Unit, onDelete: () -> Unit,
                isFavorite: Boolean, isArchived: Boolean) {
     DropdownMenu(
@@ -243,6 +231,21 @@ fun MoreOnCard(expanded: Boolean,
                 onEdit()
             }
         )
+
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.copy_link), color = MaterialTheme.colorScheme.onPrimaryContainer) },
+            leadingIcon = {
+                Icon(
+                    Icons.Default.ContentCopy,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                ) },
+            onClick = {
+                onDismiss()
+                onCopy()
+            }
+        )
+
         DropdownMenuItem(
             text = {
                 Text(
@@ -395,7 +398,7 @@ fun DeleteAlertDialog(
                 TextButton(
                     colors = ButtonDefaults.textButtonColors(
                         containerColor = Color.LightGray,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        contentColor = Color.Black
                     ),
                     shape = MaterialTheme.shapes.large,
                     onClick = {
@@ -421,6 +424,80 @@ fun DeleteAlertDialog(
                     },
                 ) {
                     Text(text = stringResource(R.string.yes_delete), style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 18.dp, end = 18.dp,
+                            top = 10.dp, bottom = 10.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OpenInExternalBrowserDialog(
+    onDismissRequest: () -> Unit,
+    onConfirmation: () -> Unit,
+    dialogTitle: String,
+    icon: Int,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+        )
+    ) {
+        Column(modifier = Modifier
+            .background(
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.shapes.large
+            )
+            .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(painterResource(icon), contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(16.dp))
+
+            Text(text = dialogTitle, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer, textAlign = TextAlign.Center)
+
+            Spacer(Modifier.height(20.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = Color.LightGray,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    shape = MaterialTheme.shapes.large,
+                    onClick = {
+                        onDismissRequest()
+                    }
+                ) {
+                    Text(text = stringResource(R.string.no), style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 18.dp, end = 18.dp,
+                            top = 10.dp, bottom = 10.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(12.dp))
+
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        contentColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    shape = MaterialTheme.shapes.large,
+                    onClick = {
+                        onConfirmation()
+                    },
+                ) {
+                    Text(text = stringResource(R.string.yes), style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(start = 18.dp, end = 18.dp,
                             top = 10.dp, bottom = 10.dp)
                     )
