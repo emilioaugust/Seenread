@@ -1,8 +1,12 @@
 package com.emilioaugust.seenread.ui.screens
 
-import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,20 +45,30 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import com.emilioaugust.seenread.R
 import com.emilioaugust.seenread.data.entity.BookmarkEntity
 import com.emilioaugust.seenread.data.viewmodel.BookmarkViewModel
+import com.emilioaugust.seenread.data.viewmodel.SettingsViewModel
 import com.emilioaugust.seenread.ui.commons.DeleteAlertDialog
+import com.emilioaugust.seenread.ui.theme.ThemeMode
+import com.emilioaugust.seenread.utils.openExternalBrowser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FavoritesScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
+fun FavoritesScreen(navController: NavController, viewModel: BookmarkViewModel,
+                    settingsViewModel: SettingsViewModel,
+                    onBack: () -> Unit,
                     onNavigateToDetails: (String) -> Unit) {
     val context = LocalContext.current
+    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val favoriteItems by viewModel.favoriteItems.collectAsState()
     var openAlertDialog by remember { mutableStateOf(false) }
     var bookmarkToDelete by remember { mutableStateOf<BookmarkEntity?>(null) }
+    val openInExternalBrowser by settingsViewModel.openInExternalBrowser.collectAsStateWithLifecycle()
+
+    val themeMode by settingsViewModel.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
 
     Scaffold(
         topBar = {
@@ -88,7 +102,13 @@ fun FavoritesScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.no_favorites),
+                        painter = painterResource(
+                            if(isSystemInDarkTheme() || themeMode == ThemeMode.DARK) {
+                                R.drawable.no_favorites_dark
+                            } else {
+                                R.drawable.no_favorites
+                            }
+                        ),
                         contentDescription = null,
                         modifier = Modifier.size(320.dp),
                         contentScale = ContentScale.Fit
@@ -111,7 +131,7 @@ fun FavoritesScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(
@@ -121,21 +141,49 @@ fun FavoritesScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                         BookmarkCard(
                             bookmarkEntity = item,
                             onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    item.url.toUri()
-                                )
-                                context.startActivity(intent)
+                                val targetUrl = item.url
+
+                                if (targetUrl.isNullOrBlank()) {
+                                    Toast.makeText(context,
+                                        "Couldn't find URL",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+
+                                if (openInExternalBrowser) {
+                                    openExternalBrowser(context, targetUrl)
+                                } else {
+                                    navController.navigate("browser/${item.id}")
+                                }
+
                                 viewModel.markAsOpened(item.id)
                             },
                             onLongClick = { onNavigateToDetails(item.id) },
                             onEdit = { viewModel.startEditing(item.id) },
+                            onCopy = {
+                                val clip = ClipData.newPlainText("Saved URL", item.url)
+                                clipboardManager.setPrimaryClip(clip)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.copied_url),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
                             onFavorite = {
                                 viewModel.setFavorite(
                                     item.id,
                                     !item.isFavorite,
                                     System.currentTimeMillis()
                                 )
+                                Toast.makeText(context,
+                                    if(!item.isFavorite) {
+                                        context.getString(R.string.added_to_favorites)
+                                    } else {
+                                        context.getString(R.string.removed_from_favorites)
+                                    },
+                                    Toast.LENGTH_SHORT
+                                ).show()
+
                             },
                             onArchive = {
                                 viewModel.setArchived(
@@ -143,6 +191,10 @@ fun FavoritesScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
                                     isArchived = !item.isArchived,
                                     updatedAt = System.currentTimeMillis()
                                 )
+                                Toast.makeText(context,
+                                    context.getString(R.string.archived),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             },
                             onDelete = {
                                 bookmarkToDelete = item
@@ -161,6 +213,10 @@ fun FavoritesScreen(viewModel: BookmarkViewModel, onBack: () -> Unit,
             onConfirmation = {
                 viewModel.deleteBookmark(bookmarkToDelete!!.id)
                 openAlertDialog = false
+                Toast.makeText(context,
+                    context.getString(R.string.bookmark_deleted),
+                    Toast.LENGTH_SHORT
+                ).show()
             },
             dialogTitle = stringResource(R.string.are_you_sure),
             dialogText = stringResource(R.string.do_you_really_want_to_delete_this),
