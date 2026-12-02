@@ -1,18 +1,12 @@
 package com.emilioaugust.seenread.ui.screens
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardBackspace
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardBackspace
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
@@ -23,9 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -52,17 +44,6 @@ fun TabsScreen(
     val tabsForFAB = listOf(Screen.Recent, Screen.Library)
     val pagerState = rememberPagerState(initialPage = 0) { tabs.size }
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(pagerState.currentPage) {
-        val route = tabs[pagerState.currentPage].route
-        if (navController.currentDestination?.route != route) {
-            navController.navigate(route) {
-                launchSingleTop = true
-                popUpTo(Screen.Recent.route) { saveState = true }
-                restoreState = true
-            }
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -150,29 +131,44 @@ fun TabsScreen(
     ) { padding ->
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = 2,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding),
+            key = { page -> tabs[page].route }
         ) { page ->
+
             when (tabs[page]) {
+
                 Screen.Recent -> RecentScreen(
                     viewModel = viewModel,
                     settingsViewModel = settingsViewModel,
                     onNavigateToDetails = onNavigateToDetails,
-                    onNavigateToBrowser = { id -> navController.navigate("browser/$id") }
+                    onNavigateToBrowser = { id ->
+                        navController.navigate("browser/$id")
+                    }
                 )
+
                 Screen.Library -> LibraryScreen(
                     viewModel = viewModel,
                     settingsViewModel = settingsViewModel,
                     onNavigateToDetails = onNavigateToDetails,
-                    onNavigateToBrowser = { id -> navController.navigate("browser/$id") }
+                    onNavigateToBrowser = { id ->
+                        navController.navigate("browser/$id")
+                    }
                 )
+
                 Screen.Settings -> SettingsScreen(
                     settingsViewModel = settingsViewModel,
                     viewModel = viewModel,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToAbout = { navController.navigate(Screen.About.route) }
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToAbout = {
+                        navController.navigate(Screen.About.route)
+                    }
                 )
+
                 else -> {}
             }
         }
