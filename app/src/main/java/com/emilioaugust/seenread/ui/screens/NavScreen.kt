@@ -1,5 +1,8 @@
 package com.emilioaugust.seenread.ui.screens
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -22,21 +25,15 @@ fun NavScreen(viewModel: BookmarkViewModel, settingsViewModel: SettingsViewModel
         }
 
         composable(Screen.Recent.route) {
-            TabsScreen(navController, viewModel, settingsViewModel) { id ->
-                navController.navigate("bookmark_detail/$id")
-            }
+            TabsScreen(
+                navController = navController,
+                viewModel = viewModel,
+                settingsViewModel = settingsViewModel,
+                onNavigateToDetails = { id ->
+                    navController.navigate("bookmark_detail/$id")
+                }
+            )
         }
-        composable(Screen.Library.route) {
-            TabsScreen(navController, viewModel, settingsViewModel) { id ->
-                navController.navigate("bookmark_detail/$id")
-            }
-        }
-        composable(Screen.Settings.route) {
-            TabsScreen(navController, viewModel, settingsViewModel) { id ->
-                navController.navigate("bookmark_detail/$id")
-            }
-        }
-
 
         composable(Screen.Add.route) {
             AddScreen(viewModel, onBack = { navController.popBackStack() })
