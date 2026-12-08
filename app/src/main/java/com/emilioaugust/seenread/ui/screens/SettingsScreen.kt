@@ -1,6 +1,7 @@
 package com.emilioaugust.seenread.ui.screens
 
 import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardBackspace
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -29,18 +29,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat.getString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.emilioaugust.seenread.R
@@ -89,8 +85,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
     var openAlertDialogDeleteAll by remember { mutableStateOf(false) }
     var openAlertDialogDeleteAllArchived by remember { mutableStateOf(false) }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-
     var showExportDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
 
@@ -114,11 +108,14 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
                     } ?: error("Couldn't create a file")
                 }
 
-                snackbarHostState.showSnackbar("JSON successfully exported")
+                Toast.makeText(context,
+                    context.getString(R.string.json_successfully_exported),
+                    Toast.LENGTH_SHORT).show()
+
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar(
-                    "Export error: ${e.localizedMessage ?: "unknown error"}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.export_error, e.localizedMessage ?: "Unknown error"),
+                    Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -138,11 +135,14 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
                     } ?: error("Couldn't create a file")
                 }
 
-                snackbarHostState.showSnackbar("CSV successfully exported")
+                Toast.makeText(context,
+                    context.getString(R.string.csv_successfully_exported),
+                    Toast.LENGTH_SHORT).show()
+
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar(
-                    "Export error: ${e.localizedMessage ?: "unknown error"}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.export_error, e.localizedMessage ?: "Unknown error"),
+                    Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -162,13 +162,15 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
 
                 val result = viewModel.importBookmarksJson(content)
 
-                snackbarHostState.showSnackbar(
-                    "Imported: ${result.imported}, skipped: ${result.skipped}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.imported_skipped, result.imported, result.skipped),
+                    Toast.LENGTH_SHORT).show()
+
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar(
-                    "Import error: ${e.localizedMessage ?: "unknown error"}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.import_error, e.localizedMessage ?: "Unknown error"),
+                    Toast.LENGTH_SHORT).show()
+
             }
         }
     }
@@ -188,13 +190,14 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
 
                 val result = viewModel.importBookmarksCsv(content)
 
-                snackbarHostState.showSnackbar(
-                    context.getString(R.string.imported_skipped, result.imported, result.skipped)
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.imported_skipped, result.imported, result.skipped),
+                    Toast.LENGTH_SHORT).show()
+
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar(
-                    "Import error: ${e.localizedMessage ?: "unknown error"}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.import_error, e.localizedMessage ?: "Unknown error"),
+                    Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -216,11 +219,13 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
                         ?: error("Couldn't create a file")
                 }
 
-                snackbarHostState.showSnackbar(context.getString(R.string.html_successfully_exported))
+                Toast.makeText(context,
+                    context.getString(R.string.html_successfully_exported),
+                    Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar(
-                    "Export error: ${e.localizedMessage ?: "Unknown error"}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.export_error, e.localizedMessage ?: "Unknown error"),
+                    Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -242,19 +247,22 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel,
 
                 val result = viewModel.importBookmarksHtml(content)
 
-                snackbarHostState.showSnackbar(
-                    context.getString(R.string.imported_skipped, result.imported, result.skipped)
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.imported_skipped, result.imported, result.skipped),
+                    Toast.LENGTH_SHORT).show()
+
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar(
-                    "Import error: ${e.localizedMessage ?: "unknown error"}"
-                )
+                Toast.makeText(context,
+                    context.getString(R.string.import_error, e.localizedMessage ?: "Unknown error"),
+                    Toast.LENGTH_SHORT).show()
             }
         }
     }
     // end of launchers
 
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    LazyColumn(modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 16.dp)) {
         item {
             Text(
                 text = stringResource(R.string.appearance),
