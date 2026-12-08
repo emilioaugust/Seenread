@@ -124,4 +124,8 @@
     <string name="added_to_favorites">Добавлено в избранное</string>
     <string name="removed_from_favorites">Удалено из избранного</string>
     <string name="couldn_t_find_url">Не удалось найти URL</string>
+    <string name="json_successfully_exported">JSON успешно экспортирован</string>
+    <string name="csv_successfully_exported">CSV успешно экспортирован</string>
+    <string name="import_error">Ошибка импорта: %1$s</string>
+    <string name="export_error">Ошибка экспорта: %1$s</string>
 </resources>

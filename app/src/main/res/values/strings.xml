@@ -124,4 +124,8 @@
     <string name="added_to_favorites">Added to favorites</string>
     <string name="removed_from_favorites">Removed from favorites</string>
     <string name="couldn_t_find_url">Couldn\'t find URL</string>
+    <string name="json_successfully_exported">JSON successfully exported</string>
+    <string name="csv_successfully_exported">CSV successfully exported</string>
+    <string name="import_error">Import error: %1$s</string>
+    <string name="export_error">Export error: %1$s</string>
 </resources>
